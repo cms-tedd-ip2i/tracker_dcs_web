@@ -19,6 +19,13 @@ classifiers = [
 dependencies = [
     "fastapi==0.95.*",
     "paho-mqtt>=1.5.1, <1.6.0",
+    # pandas 2.0.3 ships extension modules compiled against the numpy 1.x C
+    # ABI. numpy was previously unpinned, so a fresh build resolved numpy 2.x
+    # and every import of pandas died with "numpy.dtype size changed, may
+    # indicate binary incompatibility. Expected 96 from C header, got 88".
+    # The images already in service were built while 1.x was current, which
+    # is why this only appeared on a rebuild.
+    "numpy>=1.24, <2",
     "pandas>=2.0.3, <2.1.0",
     "python-multipart>=0.0.6, <0.1",
     "pyyaml>=6.0.1, <6.1",
@@ -61,6 +68,14 @@ packages = ["tracker_dcs_web"]
 [tool.setuptools_scm]
 git_describe_command = "git describe --tags --match 'v[0-9]*'"
 write_to = "tracker_dcs_web/_version.py"
+# When this repo is consumed as a git SUBMODULE, ./.git is a POINTER FILE
+# ("gitdir: ../.git/modules/tracker_dcs_web"), not a directory. The Dockerfile
+# does `COPY ./.git .git` so setuptools_scm can derive the version, but a
+# copied pointer file resolves to nothing inside the image, and the build died
+# with "setuptools-scm was unable to detect version". A fallback keeps the
+# version-from-git behaviour for ordinary clones and lets any checkout without
+# usable git metadata build instead of failing.
+fallback_version = "0.0.0"
 
 [tool.coverage.run]
 source = ["tracker_dcs_web"]
